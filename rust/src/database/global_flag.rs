@@ -30,10 +30,10 @@ impl GlobalFlagTable {
 #[derive(Debug, Clone, Hash, Eq, PartialEq, uniffi::Error, thiserror::Error)]
 pub enum GlobalFlagTableError {
     #[error("failed to save global flag: {0}")]
-    SaveError(String),
+    Save(String),
 
     #[error("failed to get global flag: {0}")]
-    ReadError(String),
+    Read(String),
 }
 
 #[uniffi::export]
@@ -42,16 +42,16 @@ impl GlobalFlagTable {
         let read_txn = self
             .db
             .begin_read()
-            .map_err(|error| Error::DatabaseAccessError(error.to_string()))?;
+            .map_err(|error| Error::DatabaseAccess(error.to_string()))?;
 
         let table = read_txn
             .open_table(TABLE)
-            .map_err(|error| Error::TableAccessError(error.to_string()))?;
+            .map_err(|error| Error::TableAccess(error.to_string()))?;
 
         let key: &'static str = key.into();
         let value = table
             .get(key)
-            .map_err(|error| GlobalFlagTableError::ReadError(error.to_string()))?
+            .map_err(|error| GlobalFlagTableError::Read(error.to_string()))?
             .map(|value| value.value())
             .unwrap_or(false);
 
@@ -62,22 +62,22 @@ impl GlobalFlagTable {
         let write_txn = self
             .db
             .begin_write()
-            .map_err(|error| Error::DatabaseAccessError(error.to_string()))?;
+            .map_err(|error| Error::DatabaseAccess(error.to_string()))?;
 
         {
             let mut table = write_txn
                 .open_table(TABLE)
-                .map_err(|error| Error::TableAccessError(error.to_string()))?;
+                .map_err(|error| Error::TableAccess(error.to_string()))?;
 
             let key: &'static str = key.into();
             table
                 .insert(key, value)
-                .map_err(|error| GlobalFlagTableError::SaveError(error.to_string()))?;
+                .map_err(|error| GlobalFlagTableError::Save(error.to_string()))?;
         }
 
         write_txn
             .commit()
-            .map_err(|error| Error::DatabaseAccessError(error.to_string()))?;
+            .map_err(|error| Error::DatabaseAccess(error.to_string()))?;
 
         Updater::send_update(Update::DatabaseUpdated);
 
