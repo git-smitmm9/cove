@@ -30,10 +30,10 @@ impl GlobalFlagTable {
 #[derive(Debug, Clone, Hash, Eq, PartialEq, uniffi::Error, thiserror::Error)]
 pub enum GlobalFlagTableError {
     #[error("failed to save global flag: {0}")]
-    SaveError(String),
+    Save(String),
 
     #[error("failed to get global flag: {0}")]
-    ReadError(String),
+    Read(String),
 }
 
 #[uniffi::export]
@@ -51,7 +51,7 @@ impl GlobalFlagTable {
         let key: &'static str = key.into();
         let value = table
             .get(key)
-            .map_err(|error| GlobalFlagTableError::ReadError(error.to_string()))?
+            .map_err(|error| GlobalFlagTableError::Read(error.to_string()))?
             .map(|value| value.value())
             .unwrap_or(false);
 
@@ -72,7 +72,7 @@ impl GlobalFlagTable {
             let key: &'static str = key.into();
             table
                 .insert(key, value)
-                .map_err(|error| GlobalFlagTableError::SaveError(error.to_string()))?;
+                .map_err(|error| GlobalFlagTableError::Save(error.to_string()))?;
         }
 
         write_txn
