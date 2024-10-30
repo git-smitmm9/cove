@@ -9,59 +9,11 @@ import Foundation
 import SwiftUI
 
 struct SendFlowSetAmountScreen: View {
-    func setToolbarAppearence() {
-        let appearance = UINavigationBarAppearance()
-        appearance.configureWithTransparentBackground()
-        appearance.backgroundColor = UIColor.clear
-        appearance.titleTextAttributes = [.foregroundColor: UIColor.white]
-        appearance.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
-
-        UINavigationBar.appearance().standardAppearance = appearance
-        UINavigationBar.appearance().compactAppearance = appearance
-        UINavigationBar.appearance().scrollEdgeAppearance = appearance
-        UINavigationBar.appearance().tintColor = .white
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             // MARK: HEADER
 
-            ZStack {
-                VStack {
-                    HStack {
-                        Text("Balance")
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                    }
-
-                    HStack {
-                        Text("5,215,310")
-                            .font(.title2)
-                            .fontWeight(.bold)
-                        Text("sats")
-                            .font(.subheadline)
-                        Spacer()
-
-                        Image(systemName: "eye.slash")
-                    }
-                    .padding(.top, 2)
-                }
-                .padding()
-                .background(
-                    Image(.headerPattern)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                        .frame(width: 400, height: 300,
-                               alignment: .topTrailing)
-                        .clipped()
-                        .ignoresSafeArea(.all)
-                )
-                .foregroundStyle(.white)
-                .ignoresSafeArea(.all)
-                .frame(width: screenWidth, height: screenHeight * 0.20)
-            }
-            .background(Color.midnightBlue)
+            SendFlowHeaderView()
 
             // MARK: CONTENT
 
@@ -76,6 +28,7 @@ struct SendFlowSetAmountScreen: View {
                             
                             Spacer()
                         }
+                        .padding(.top, 10)
                         
                         HStack {
                             Text("How much would you like to send?")
@@ -100,10 +53,7 @@ struct SendFlowSetAmountScreen: View {
                             .font(.title3)
                             .foregroundColor(.secondary)
                     }
-                    .padding(.vertical, 12)
-                    .padding(.bottom, 6)
-                    
-                    Divider()
+                    .padding(.vertical, 8)
                     
                     // Account Section
                     VStack(alignment: .leading, spacing: 16) {
@@ -184,7 +134,7 @@ struct SendFlowSetAmountScreen: View {
                             .foregroundColor(.white)
                             .cornerRadius(10)
                     }
-                    .padding(.top, 12)
+                    .padding(.top, 8)
                     .padding(.bottom)
                 }
             }
@@ -195,7 +145,7 @@ struct SendFlowSetAmountScreen: View {
         }
         .navigationTitle("Send")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear(perform: setToolbarAppearence)
+        .scrollIndicators(.hidden)
     }
 }
 
