@@ -11,8 +11,7 @@ struct QrCodeScanView: View {
     @Environment(\.presentationMode) var presentationMode
 
     // public
-    @Binding var app: MainViewModel
-    @Binding var alert: TaggedItem<AppAlertState>?
+    @Bindable var app: MainViewModel
     @Binding var scannedCode: TaggedItem<StringOrData>?
 
     // private
@@ -24,6 +23,10 @@ struct QrCodeScanView: View {
     @State private var partsLeft: Int? = nil
 
     private let screenHeight = UIScreen.main.bounds.height
+
+    var alertState: Binding<TaggedItem<AppAlertState>?> {
+        $app.alertState
+    }
 
     var partsScanned: Int {
         if let totalParts, let partsLeft {
@@ -84,7 +87,7 @@ struct QrCodeScanView: View {
                 app.sheetState = .none
 
                 DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(1000)) {
-                    alert = TaggedItem(AppAlertState.noCameraPermission)
+                    app.alertState = TaggedItem(AppAlertState.noCameraPermission)
                 }
             }
         }
@@ -95,12 +98,12 @@ struct QrCodeScanView: View {
         do {
             let multiQr: MultiQr =
                 try self.multiQr
-                    ?? {
-                        let newMultiQr = try MultiQr.tryNew(qr: qr)
-                        self.multiQr = newMultiQr
-                        totalParts = Int(newMultiQr.totalParts())
-                        return newMultiQr
-                    }()
+                ?? {
+                    let newMultiQr = try MultiQr.tryNew(qr: qr)
+                    self.multiQr = newMultiQr
+                    totalParts = Int(newMultiQr.totalParts())
+                    return newMultiQr
+                }()
 
             // single QR
             if !multiQr.isBbqr() {
@@ -135,11 +138,7 @@ struct QrCodeScanView: View {
         @State private var scannedCode: TaggedItem<StringOrData>? = nil
 
         var body: some View {
-            QrCodeScanView(
-                app: $app,
-                alert: $alert,
-                scannedCode: $scannedCode
-            )
+            QrCodeScanView(app: app, scannedCode: $scannedCode)
         }
     }
 
