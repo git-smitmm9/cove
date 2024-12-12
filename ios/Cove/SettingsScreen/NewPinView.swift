@@ -7,13 +7,14 @@
 
 import SwiftUI
 
-enum PinState {
+private enum PinState {
     case new, confirm(String)
 }
 
 struct NewPinView: View {
     /// args
-    var onComplete: (String) -> Void = { _ in }
+    var onComplete: (String) -> Void
+    var backAction: () -> Void
 
     /// private
     @State private var pinState: PinState = .new
@@ -23,8 +24,9 @@ struct NewPinView: View {
             switch pinState {
             case .new:
                 NumberPadPinView(
-                    isUnlocked: Binding.constant(false),
+                    title: "Enter New PIN",
                     isPinCorrect: { _ in true },
+                    backAction: backAction,
                     onUnlock: { enteredPin in
                         withAnimation {
                             pinState = .confirm(enteredPin)
@@ -33,14 +35,10 @@ struct NewPinView: View {
                 )
             case .confirm(let pinToConfirm):
                 NumberPadPinView(
-                    title: "Confirm Pin",
-                    isUnlocked: .constant(false),
-                    isPinCorrect: {
-                        $0 == pinToConfirm
-                    },
-                    onUnlock: { _ in
-                        onComplete(pinToConfirm)
-                    }
+                    title: "Confirm New PIN",
+                    isPinCorrect: { $0 == pinToConfirm },
+                    backAction: backAction,
+                    onUnlock: onComplete
                 )
             }
         }
@@ -48,5 +46,5 @@ struct NewPinView: View {
 }
 
 #Preview {
-    NewPinView()
+    NewPinView(onComplete: { _ in }, backAction: {})
 }
