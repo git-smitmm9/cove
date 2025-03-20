@@ -28,11 +28,7 @@ struct TapSignerStartingPin: View {
             VStack(spacing: 30) {
                 VStack {
                     HStack {
-                        Button(action: {
-                            withAnimation(.easeInOut(duration: 0.3)) {
-                                manager.popRoute()
-                            }
-                        }) {
+                        Button(action: { manager.popRoute() }) {
                             Image(systemName: "chevron.left")
                             Text("Back")
                         }
@@ -55,14 +51,16 @@ struct TapSignerStartingPin: View {
                         .font(.largeTitle)
                         .fontWeight(.bold)
 
-                    Text("The starting PIN is the 6 digit numeric PIN found of the back of your TAPSIGNER")
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        "The starting PIN is the 6 digit numeric PIN found of the back of your TAPSIGNER"
+                    )
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal)
 
                 HStack {
-                    ForEach(0 ..< 6, id: \.self) { index in
+                    ForEach(0..<6, id: \.self) { index in
                         Circle()
                             .stroke(.primary, lineWidth: 1.3)
                             .fill(pinMap[index] == nil ? Color.clear : .primary)
@@ -82,7 +80,10 @@ struct TapSignerStartingPin: View {
                     .focused($isFocused)
                     .keyboardType(.numberPad)
             }
-            .onAppear { isFocused = true }
+            .onAppear {
+                startingPin = ""
+                isFocused = true
+            }
             .onChange(of: isFocused) { _, _ in isFocused = true }
             .onChange(of: startingPin) { old, pin in
                 if pin.count == 6 {
@@ -92,11 +93,13 @@ struct TapSignerStartingPin: View {
                 }
 
                 if pin.count > 6, old.count < 6 {
-                    return startingPin = old
+                    startingPin = old
+                    return
                 }
 
                 if pin.count > 6 {
-                    return startingPin = String(startingPin.prefix(6))
+                    startingPin = String(startingPin.prefix(6))
+                    return
                 }
             }
         }
