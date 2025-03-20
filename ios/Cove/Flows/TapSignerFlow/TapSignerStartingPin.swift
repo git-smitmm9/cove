@@ -9,112 +9,100 @@ import SwiftUI
 
 struct TapSignerStartingPin: View {
     @Environment(AppManager.self) private var app
-    @Environment(AuthManager.self) private var auth
+    @Environment(TapSignerManager.self) private var manager
 
     let tapSigner: TapSigner
-    @State var nfc: TapSignerNFC?
 
-    @State private var startingPin = ""
-    @State private var newPin = ""
-    @State private var confirmPin = ""
+    // private
+    @State private var startingPin: String = ""
+    @FocusState private var isFocused
 
-    private var pinsMatch: Bool {
-        !newPin.isEmpty && newPin == confirmPin
-    }
-
-    private func setupTapSigner() {
-        if !pinsMatch { return }
-        guard let nfc else { return }
-
-        Task {
-            do {
-                let backup = try await nfc.setupTapSigner(startingPin, newPin)
-            } catch {}
+    var pinMap: [Int: String] {
+        startingPin.enumerated().reduce(into: [:]) { result, pair in
+            result[pair.offset] = String(pair.element)
         }
     }
 
     var body: some View {
-        VStack {
-            VStack {
-                Text("TapSigner Setup")
-                    .font(.title)
-                    .fontWeight(.bold)
+        ScrollView {
+            VStack(spacing: 30) {
+                VStack {
+                    HStack {
+                        Button(action: {
+                            withAnimation(.easeInOut(duration: 0.3)) {
+                                manager.route = .initSelect(tapSigner)
+                            }
+                        }) {
+                            Image(systemName: "chevron.left")
+                            Text("Back")
+                        }
 
-                Text("Please enter your PINs")
-                    .font(.body)
+                        Spacer()
+                    }
+                    .padding(.top, 20)
+                    .padding(.horizontal, 10)
+                    .foregroundStyle(.white)
+                    .fontWeight(.semibold)
+
+                    Image(.tapSignerCard)
+                        .offset(y: 10)
+                        .clipped()
+                }
+                .background(Color(hex: "3A4254"))
+
+                VStack(spacing: 20) {
+                    Text("Enter Starting PIN")
+                        .font(.largeTitle)
+                        .fontWeight(.bold)
+
+                    Text("The starting PIN is the 6 digit numeric PIN found of the back of your TAPSIGNER")
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal)
+
+                HStack {
+                    ForEach(0 ..< 6, id: \.self) { index in
+                        Circle()
+                            .stroke(.primary, lineWidth: 1.3)
+                            .fill(pinMap[index] == nil ? Color.clear : .primary)
+                            .frame(width: 18)
+                            .padding(.horizontal, 10)
+                            .id(index)
+                            .foregroundStyle(.primary)
+                    }
+                }
+                .contentShape(Rectangle())
+                .onTapGesture { isFocused = true }
+                .fixedSize(horizontal: true, vertical: true)
+
+                TextField("Hidden Input", text: $startingPin)
+                    .opacity(0)
+                    .frame(width: 0, height: 0)
+                    .focused($isFocused)
+                    .keyboardType(.numberPad)
             }
-            .padding(.horizontal, 20)
-
-            Spacer()
-
-            VStack(spacing: 15) {
-                VStack(alignment: .leading) {
-                    Text("Starting PIN")
-                        .font(.subheadline)
-                        .padding(.leading, 5)
-
-                    TextField("Starting PIN", text: $startingPin)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                        .padding(.horizontal, 10)
-                        .frame(height: 50)
-                        .background(Color.white)
-                        .cornerRadius(10)
+            .onAppear { isFocused = true }
+            .onChange(of: isFocused) { _, _ in isFocused = true }
+            .onChange(of: startingPin) { old, pin in
+                if pin.count == 6 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            manager.route = .newPin(tapSigner: tapSigner, startingPin: pin)
+                        }
+                    }
                 }
 
-                VStack(alignment: .leading) {
-                    Text("New PIN")
-                        .font(.subheadline)
-                        .padding(.leading, 5)
-
-                    TextField("New PIN", text: $newPin)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                        .padding(.horizontal, 10)
-                        .frame(height: 50)
-                        .background(Color.white)
-                        .cornerRadius(10)
+                if pin.count > 6, old.count < 6 {
+                    return startingPin = old
                 }
 
-                VStack(alignment: .leading) {
-                    Text("Confirm New PIN")
-                        .font(.subheadline)
-                        .padding(.leading, 5)
-
-                    TextField("Confirm New PIN", text: $confirmPin)
-                        .textFieldStyle(RoundedBorderTextFieldStyle())
-                        .padding(.horizontal, 10)
-                        .frame(height: 50)
-                        .background(Color.white)
-                        .cornerRadius(10)
-                }
-
-                if !confirmPin.isEmpty, !pinsMatch {
-                    Text("PINs do not match")
-                        .foregroundColor(.red)
-                        .font(.caption)
+                if pin.count > 6 {
+                    return startingPin = String(startingPin.prefix(6))
                 }
             }
-            .padding(.bottom, 20)
-
-            Button {
-                setupTapSigner()
-            } label: {
-                Text("Continue")
-                    .font(.title)
-                    .fontWeight(.bold)
-                    .foregroundColor(.white)
-            }
-            .padding(.horizontal, 20)
-            .frame(height: 50)
-            .background(pinsMatch ? Color.blue : Color.gray)
-            .cornerRadius(10)
-            .disabled(!pinsMatch)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 20)
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            nfc = TapSignerNFC(tapcard: .tapSigner(tapSigner))
-        }
+        .scrollIndicators(.hidden)
     }
 }
 
