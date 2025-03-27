@@ -20,8 +20,7 @@ struct TapSignerSetupRetry: View {
             VStack {
                 HStack {
                     Button(action: { manager.popRoute() }) {
-                        Image(systemName: "chevron.left")
-                        Text("Back")
+                        Text("Cancel")
                     }
 
                     Spacer()
@@ -40,7 +39,7 @@ struct TapSignerSetupRetry: View {
                     .foregroundStyle(.red)
                     .fontWeight(.light)
 
-                Text("Couldn't complete setup")
+                Text("Could not complete setup")
                     .font(.title)
                     .fontWeight(.bold)
 
@@ -63,15 +62,19 @@ struct TapSignerSetupRetry: View {
                         case let .success(.complete(c)):
                             manager.resetRoute(to: .setupSuccess(tapSigner, c))
                         case let .success(incomplete):
-                            Log.error("Failed to complete TAPSIGNER setup, won't retry anymore \(incomplete)")
+                            Log.error(
+                                "Failed to complete TAPSIGNER setup, won't retry anymore \(incomplete)"
+                            )
                             app.sheetState = nil
-                            app.alertState = .init(.TapSignerSetupFailed("Failed to setup TapSigner"))
+                            app.alertState = .init(
+                                .tapSignerSetupFailed("Failed to setup TapSigner"))
                         case let .failure(error):
                             app.sheetState = nil
-                            app.alertState = .init(.TapSignerSetupFailed(error.describe))
+                            app.alertState = .init(.tapSignerSetupFailed(error.describe))
                         case .none:
                             app.sheetState = nil
-                            app.alertState = .init(.TapSignerSetupFailed("Failed to get NFC reader"))
+                            app.alertState = .init(
+                                .tapSignerSetupFailed("Failed to get NFC reader"))
                         }
                     }
                 }
@@ -99,10 +102,10 @@ struct TapSignerSetupRetry: View {
 #Preview {
     TapSignerContainer(
         route:
-        .setupRetry(
-            tapSignerPreviewNew(preview: true),
-            TapSignerSetupRetryContinueCmd(preview: true)
-        )
+            .setupRetry(
+                tapSignerPreviewNew(preview: true),
+                tapSignerSetupRetryContinueCmd(preview: true)
+            )
     )
     .environment(AppManager.shared)
 }
