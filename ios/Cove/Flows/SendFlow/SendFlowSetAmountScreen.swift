@@ -16,7 +16,6 @@ private typealias SheetState = SendFlowPresenter.SheetState
 private typealias AlertState = SendFlowAlertState
 
 struct SendFlowSetAmountScreen: View {
-    @Environment(SendFlowPresenter.self) private var presenter
     @Environment(AppManager.self) private var app
     @Environment(SendFlowManager.self) private var sendFlowManager
     @Environment(WalletManager.self) private var manager
@@ -38,6 +37,10 @@ struct SendFlowSetAmountScreen: View {
 
     // fees
     @State private var selectedPresentationDetent: PresentationDetent = .height(440)
+
+    private var presenter: SendFlowPresenter {
+        sendFlowManager.presenter
+    }
 
     private var metadata: WalletMetadata {
         manager.walletMetadata
@@ -63,7 +66,7 @@ struct SendFlowSetAmountScreen: View {
 
     // validate, create final psbt and send to next screen
     private func next() {
-        sendFlowManager.dispatch(action: .finalizeAndGoToNextScreen)
+        if validate(true) { sendFlowManager.dispatch(action: .finalizeAndGoToNextScreen) }
     }
 
     private func dismissIfValid() {
@@ -166,24 +169,29 @@ struct SendFlowSetAmountScreen: View {
         }
 
         .task {
-            Task {
-                await MainActor.run {
-                    withAnimation(
-                        .easeInOut(duration: 1.5).delay(0.4),
-                        completionCriteria: .removed
-                    ) {
-                        loadingOpacity = 0
-                    } completion: {
-                        isLoading = false
+            let isAlreadyValid = validate()
+
+            if !isAlreadyValid {
+                Task {
+                    await MainActor.run {
+                        withAnimation(
+                            .easeInOut(duration: 1.5).delay(0.4),
+                            completionCriteria: .removed
+                        ) {
+                            loadingOpacity = 0
+                        } completion: {
+                            isLoading = false
+                        }
                     }
                 }
             }
 
             // HACK: Bug in SwiftUI where keyboard toolbar is broken
-            try? await Task.sleep(for: .milliseconds(700))
+            if !isAlreadyValid { try? await Task.sleep(for: .milliseconds(700)) }
 
             await MainActor.run {
-                Log.debug("SendFlowSetAmountScreen: onAppear \(sendFlowManager.amount)")
+                Log.debug("SendFlowSetAmountScreen: onAppear \(String(describing: sendFlowManager.amount))")
+
                 if sendFlowManager.amount == nil || sendFlowManager.amount?.asSats() == 0 {
                     presenter.focusField = .amount
                 } else if address.wrappedValue.isEmpty {
@@ -201,6 +209,13 @@ struct SendFlowSetAmountScreen: View {
             }
         }
         .onAppear {
+            if validate() {
+                isLoading = false
+                loadingOpacity = 0
+                presenter.focusField = .none
+            }
+
+            sendFlowManager.dispatch(action: .disableCoinControlMode)
             if metadata.walletType == .watchOnly {
                 app.alertState = .init(.cantSendOnWatchOnlyWallet)
                 app.popRoute()
@@ -225,21 +240,22 @@ struct SendFlowSetAmountScreen: View {
         sendFlowManager.totalSpentInBtc
     }
 
-    private func validate(_ displayAlert: Bool = false) -> Bool {
-        validateAmount(displayAlert: displayAlert)
-            && validateAddress(displayAlert: displayAlert)
-    }
-
-    private func validateAddress(_: String? = nil, displayAlert: Bool = false) -> Bool {
-        sendFlowManager.rust.validateAddress(displayAlert: displayAlert)
-    }
-
-    private func validateAmount(_: String? = nil, displayAlert: Bool = false) -> Bool {
-        sendFlowManager.rust.validateAmount(displayAlert: displayAlert)
-    }
-
     private func clearSendAmount() {
         sendFlowManager.dispatch(action: .clearSendAmount)
+    }
+
+    // MARK: Validation Functions
+
+    private func validate(_ displayAlert: Bool = false) -> Bool {
+        sendFlowManager.validate(displayAlert: displayAlert)
+    }
+
+    private func validateAmount(displayAlert: Bool = false) -> Bool {
+        sendFlowManager.validateAmount(displayAlert: displayAlert)
+    }
+
+    private func validateAddress(displayAlert: Bool = false) -> Bool {
+        sendFlowManager.validateAddress(displayAlert: displayAlert)
     }
 
     // MARK: OnChange Functions
@@ -389,8 +405,9 @@ struct SendFlowSetAmountScreen: View {
     @ViewBuilder
     var ToolBarView: some View {
         switch presenter.focusField {
-        case .amount, .none: AmountKeyboardToolbar
+        case .amount: AmountKeyboardToolbar
         case .address: AddressKeyboardToolbar
+        case .none: EmptyView()
         }
     }
 
@@ -523,7 +540,6 @@ struct SendFlowSetAmountScreen: View {
                 .background(Color.midnightBtn)
                 .foregroundColor(.white)
                 .cornerRadius(10)
-                .disabled(!validate())
         }
         .padding(.vertical, 10)
     }
